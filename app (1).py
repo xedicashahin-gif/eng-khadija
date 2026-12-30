@@ -1,50 +1,33 @@
-import streamlit as st
-import pandas as pd
-
-st.set_page_config(page_title="Engineering App", layout="wide")
+import streamlit as st, re, math
+st.set_page_config(page_title="پلاتفۆرما هندسی", layout="wide")
 st.title("پلاتفۆرما هندسی")
 st.caption("2D / 3D • SketchUp • Estimation • Rendering")
-
-tab1, tab2, tab3, tab4 = st.tabs(["بارکرنا فایلێ", "Estimation", "حیسابکەر", "Chat"])
-
-with tab1:
-    st.subheader("فایلێ ئۆتۆکادێ یان پلانێ بار بکە")
-    f = st.file_uploader("DXF, DWG, PNG, JPG", type=["dxf","dwg","png","jpg","jpeg","pdf"])
-    if f:
-        st.success(f"فایل گەهشت: {f.name} ({round(f.size/1024,1)} KB)")
-        if f.type.startswith("image"):
-            st.image(f)
-        st.info("هەنگاڤا بهێت: گوهۆڕین بو 3D و SketchUp")
-    wall_h = st.slider("بلندیا دیواری (مەتر)", 2.5, 4.0, 3.2, 0.1)
-    floors = st.number_input("ژمارا قاتان", 1, 10, 1)
-
-with tab2:
-    st.subheader("Estimation - نرخێن دهۆکێ")
-    data = [
-        ["Concrete C35", "m3", 73, 63],
-        ["Rebar Grade 500", "ton", 6.7, 550],
-        ["Hollow block wall", "m2", 320, 12],
-        ["Floor tiles Turkish 60x120", "m2", 200, 18],
-        ["MDF door", "pcs", 8, 130],
-        ["Aluminum window", "m2", 15, 130],
-    ]
-    df = pd.DataFrame(data, columns=["Item","Unit","Qty","Price USD"])
-    df["Total USD"] = df["Qty"] * df["Price USD"]
-    edited = st.data_editor(df, num_rows="dynamic")
-    edited["Total USD"] = edited["Qty"] * edited["Price USD"]
-    st.metric("کۆی گشتی USD", f"${edited['Total USD'].sum():,.0f}")
-    st.download_button("Download Excel CSV", edited.to_csv(index=False), "estimation.csv")
-
-with tab3:
-    st.subheader("حیسابکەرێ هەیکەلی")
-    span = st.number_input("Span (m)", 1.0, 12.0, 5.0)
-    st.write(f"Beam depth suggested: {span/12*100:.0f} cm")
-    area = st.number_input("Area (m2)", 10.0, 1000.0, 200.0)
-    st.write(f"Concrete approx: {area*0.365:.1f} m3")
-    st.write(f"Steel approx: {area*0.0335:.2f} ton")
-
-with tab4:
-    st.subheader("Chatا هندسی")
-    q = st.text_input("پرسیارا خو بنڤیسە")
-    if q:
-        st.write("بەرسڤ دێ ل سەر بنەمایێ ACI 318 و Eurocode بیت. پرسیارا تە:", q)
+t1,t2,t3,t4 = st.tabs(["بارکرنا فایلێ","حسابکەر","Estimation","Chat"])
+with t1:
+    f = st.file_uploader("فایلێ خوە باربکە", type=["dxf","dwg","png","jpg","jpeg","pdf","skp","rvt"])
+    if f: st.success(f"فایل هاتە بارکرن: {f.name} ({f.size/1024:.1f} KB)")
+    if f and f.type.startswith("image"): st.image(f)
+with t2:
+    area = st.number_input("رووبەر (m²)", 0.0, 10000.0, 200.0)
+    st.write(f"کۆنکریتێ بناغەی تقریبەن: {area*0.15:.1f} m³")
+    st.write(f"چیمەنتو تقریبەن: {area*0.35:.1f} تەن")
+    st.write(f"بلۆک تقریبەن: {int(area*55)} دانە")
+with t3:
+    area2 = st.number_input("رووبەرێ ئاڤاکرنێ (m²)", 0.0, 10000.0, 200.0, key="e")
+    price = st.number_input("نرخێ مەترێ ($)", 0.0, 5000.0, 350.0)
+    st.success(f"تێچوونا تقریبی: ${area2*price:,.0f}")
+with t4:
+    q = st.text_input("پرسیارا خوە بنڤیسە")
+    if st.button("بفرێکە") and q:
+        nums = [float(x) for x in re.findall(r"[0-9]+(?:\.[0-9]+)?", q)]
+        a = nums[0] if nums else 200
+        if "چیمەنتو" in q or "cement" in q.lower():
+            st.write(f"بو {a:g} مەتر چوارگۆشە، چیمەنتو تقریبەن {a*0.35:.1f} تەنە، ئانکو نێزیکی {int(a*7)} کیسێن 50 کیلۆیی.")
+        elif "کۆنکریت" in q or "concrete" in q.lower():
+            st.write(f"بو {a:g} مەتر چوارگۆشە، کۆنکریت تقریبەن {a*0.15:.1f} m³ یە.")
+        elif "بلۆک" in q or "block" in q.lower():
+            st.write(f"بو {a:g} مەتر چوارگۆشە، بلۆک تقریبەن {int(a*55)} دانەیە.")
+        elif "پارە" in q or "تێچوون" in q or "نرخ" in q:
+            st.write(f"بو {a:g} مەتر چوارگۆشە، تێچوون تقریبەن ${a*350:,.0f} یە ب نرخێ $350 بو مەترێ.")
+        else:
+            st.write("ئەز دشێم بەرسڤا ڤان بدەم: چیمەنتو، کۆنکریت، بلۆک، تێچوون. نموونە: چەند چیمەنتو بو 200 مەتر پێدڤییە؟")
